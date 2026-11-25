@@ -74,6 +74,78 @@ public sealed class McpToolTests(PostgresFixture fixture)
             item => Assert.Equal("Resolved", item.GetProperty("status").GetString()));
     }
 
+    [Fact]
+    public async Task Every_result_holds_each_property_its_declared_shape_requires_empty_ones_included()
+    {
+        var (factory, mcp, web) = await StartAsync();
+        await using var _f = factory;
+        await using var _m = mcp;
+        var schemas = (await mcp.ListToolsAsync()).ToDictionary(tool => tool.Name, tool => tool.ProtocolTool.OutputSchema!.Value);
+        // An open incident has no resolution time and its timeline has entries without text.
+        var open = (await web.GetFromJsonAsync<JsonElement>("/api/incidents?status=Investigating&pageSize=1"))
+            .GetProperty("items")[0];
+        var incident = open.GetProperty("id").GetString();
+        var service = open.GetProperty("serviceId").GetString();
+        (string Tool, (string, object?)[] Arguments)[] calls =
+        [
+            ("search_incidents", [("status", "Investigating")]),
+            ("get_incident", [("incidentId", incident)]),
+            ("get_incident_timeline", [("incidentId", incident)]),
+            ("find_related_incidents", [("incidentId", incident)]),
+            ("list_services", []),
+            ("get_service", [("serviceId", service)]),
+        ];
+
+        foreach (var (tool, arguments) in calls)
+        {
+            var result = Result(await CallAsync(mcp, tool, arguments));
+
+            Assert.Empty(MissingRequired(schemas[tool], result, tool));
+        }
+
+        var summary = Result(await CallAsync(mcp, "search_incidents", ("status", "Investigating"))).GetProperty("items")[0];
+        Assert.Equal(JsonValueKind.Null, summary.GetProperty("resolvedAt").ValueKind);
+        var entries = Result(await CallAsync(mcp, "get_incident_timeline", ("incidentId", incident))).GetProperty("items");
+        Assert.Contains(entries.EnumerateArray(), entry => entry.GetProperty("body").ValueKind == JsonValueKind.Null);
+    }
+
+    /// The properties a schema requires that a value lacks, by path. A client may
+    /// check a result against the schema and refuse it, so a missing one is a defect.
+    private static List<string> MissingRequired(JsonElement schema, JsonElement value, string path)
+    {
+        var missing = new List<string>();
+        if (value.ValueKind == JsonValueKind.Array && schema.TryGetProperty("items", out var items))
+        {
+            foreach (var (item, index) in value.EnumerateArray().Select((item, index) => (item, index)))
+            {
+                missing.AddRange(MissingRequired(items, item, $"{path}[{index}]"));
+            }
+        }
+        else if (value.ValueKind == JsonValueKind.Object)
+        {
+            if (schema.TryGetProperty("required", out var required))
+            {
+                missing.AddRange(required.EnumerateArray()
+                    .Select(name => name.GetString()!)
+                    .Where(name => !value.TryGetProperty(name, out _))
+                    .Select(name => $"{path}.{name}"));
+            }
+
+            if (schema.TryGetProperty("properties", out var properties))
+            {
+                foreach (var property in properties.EnumerateObject())
+                {
+                    if (value.TryGetProperty(property.Name, out var child))
+                    {
+                        missing.AddRange(MissingRequired(property.Value, child, $"{path}.{property.Name}"));
+                    }
+                }
+            }
+        }
+
+        return missing;
+    }
+
     public static TheoryData<string, string, object, string> BadArguments => new()
     {
         { "search_incidents", "pageSize", 26, "pageSize" },
