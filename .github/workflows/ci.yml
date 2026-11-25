@@ -43,6 +43,26 @@ jobs:
       - name: Build backend
         run: dotnet build OpsBoard.sln --no-restore
 
+      # A package with a known high or critical advisory stops the run, direct or
+      # transitive. Lower ones are listed in the output and left to a person.
+      - name: Audit backend packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="${RUNNER_TEMP:-/tmp}/audit-nuget.txt"
+          dotnet list OpsBoard.sln package --vulnerable --include-transitive | tee "$report"
+          # Every project must have been read: a feed that cannot be reached must not pass as a clean result.
+          projects=$(dotnet sln OpsBoard.sln list | grep -c '\.csproj$')
+          read=$(grep -c -E 'has no vulnerable packages|has the following vulnerable packages' "$report" || true)
+          if [ "$read" -ne "$projects" ]; then
+            echo "::error::The audit read $read of $projects projects."
+            exit 1
+          fi
+          if grep -Eq '[[:space:]](High|Critical)[[:space:]]' "$report"; then
+            echo "::error::A package has a high or critical advisory."
+            exit 1
+          fi
+
       - name: Backend unit tests
         run: dotnet test tests/OpsBoard.UnitTests/OpsBoard.UnitTests.csproj --no-build
 
@@ -52,6 +72,31 @@ jobs:
       - name: Install frontend dependencies
         working-directory: apps/web
         run: npm ci
+
+      # What ships to the browser. A high or critical advisory stops the run, except
+      # in the two packages already recorded in docs/dependency-audit.md, whose fix
+      # is a framework update of its own. Empty the list when that update lands.
+      - name: Audit frontend packages
+        working-directory: apps/web
+        shell: bash
+        env:
+          KNOWN: '@angular/router zod'
+        run: |
+          set -euo pipefail
+          report="${RUNNER_TEMP:-/tmp}/audit-npm.json"
+          # Exits non-zero whenever anything is found; the result is judged below.
+          npm audit --omit=dev --json > "$report" || true
+          REPORT="$report" node -e '
+            const audit = require(process.env.REPORT);
+            if (!audit.metadata) { console.error("The audit gave no result."); process.exit(1); }
+            const known = new Set(process.env.KNOWN.split(" "));
+            const serious = Object.entries(audit.vulnerabilities ?? {})
+              .filter(([, found]) => found.severity === "high" || found.severity === "critical");
+            for (const [name, found] of serious) {
+              console.log(`${found.severity}: ${name}${known.has(name) ? " (recorded, not yet fixed)" : ""}`);
+            }
+            process.exit(serious.some(([name]) => !known.has(name)) ? 1 : 0);
+          '
 
       - name: Verify brand assets
         working-directory: apps/web
