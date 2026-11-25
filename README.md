@@ -74,6 +74,8 @@ OpsBoard/
 - [Deployment](docs/deployment.md): what changes outside the demonstration stack
 - [AI assistance](docs/ai-assistance.md): the incident brief and typed questions, what keeps them grounded and safe, and their limits
 - [MCP server](docs/mcp.md): the read-only tools for AI agents, who a client is, the limits, and what is not built
+- [Telemetry](docs/telemetry.md): what the application measures, what it never records, and how export is turned on
+- [Dependency audit](docs/dependency-audit.md): what the package advisories said on a given day, what is reached, and what is open
 - [Agent evaluation](docs/agent-evaluation.md): the tasks an agent is measured on through those tools, how answers are scored, and what code guarantees whatever a model does
 - Decision records: [server state](docs/adr/0001-server-state-ownership.md), [client state](docs/adr/0002-client-state-ownership.md), [realtime orchestration](docs/adr/0003-realtime-orchestration.md)
 
@@ -89,6 +91,7 @@ OpsBoard/
 - **Shell**: demo environment banner, Incidents/Services navigation, identity chrome
 - **MCP server**: six read-only tools that give AI agents incidents and services over the Model Context Protocol, one token per client, each served as one user's organization and role; off by default ([MCP server](docs/mcp.md))
 - **Agent evaluation**: twelve tasks over the demo data, scored field by field, with bounded runs, scripted misbehaviour in the test suite, and a real-model measurement that runs only when asked for ([Agent evaluation](docs/agent-evaluation.md))
+- **Telemetry**: traces and metrics for requests, MCP tool calls and model-provider calls through OpenTelemetry, with fixed tags and no tokens, arguments or record text; export is off unless an endpoint is configured ([Telemetry](docs/telemetry.md))
 - **Delivery**: container images, a one-command demonstration stack, and an automated build-and-test run on every push and pull request
 
 Not yet: dashboard summary UI, teams/users/postmortems screens, a service-create screen, realtime updates for services, and sign-in with a real identity provider.
@@ -241,6 +244,7 @@ The stack and the local development setup share the same PostgreSQL container an
 | 10 | Related incidents by fixed rules; typed questions with read-only lookups and answers held to their sources, off by default | Done |
 | 11 | Read-only MCP server: incident and service tools for AI agents, a token per client, bounded results, off by default | Done |
 | 12 | Agent evaluation through the MCP tools: a versioned task set, field-by-field scoring, bounded runs, a kept result format | Built; no real-model run recorded yet |
+| 13 | Telemetry export and a dependency audit: OpenTelemetry traces and metrics, off by default; a package audit in the automated run | Done; no monitoring environment exists, and the frontend advisories are listed, not yet closed |
 
 ## License
 

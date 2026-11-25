@@ -43,6 +43,7 @@ Every setting the API needs can be supplied as an environment variable, so value
 | `Assistant__Questions__Enabled` | `true` also lets people type questions about an incident; off when unset |
 | `Assistant__Questions__DailyLimit`, `__VisitorLimit` | questions a day, and per visitor in the same window; defaults 50 and 5 |
 | `Assistant__Provider__InputUsdPerMillionTokens`, `__OutputUsdPerMillionTokens` | prices for the estimated-cost metric; default 0 |
+| `Telemetry__Otlp__Endpoint` | where traces and metrics are sent, as an `http` or `https` URL; unset means nothing is exported. `Telemetry__Otlp__Protocol` (`http/protobuf` or `grpc`) and `Telemetry__ServiceName` are optional. See [Telemetry](telemetry.md) |
 | `Mcp__Enabled` | `true` serves the read-only [MCP server](mcp.md) at `/mcp`; off when unset |
 | `Mcp__Clients__0__Name`, `__TokenSha256`, `__UserId` (and further indexes) | each client: its name in the logs, the SHA-256 of its token, and the user it reads as. The token itself is a secret the client keeps; it is never configured here |
 | `Mcp__ToolTimeoutSeconds`, `Mcp__RequestsPerMinute`, `Mcp__RefusalsPerMinute` | limits; defaults 10 s for one tool call, 60 requests a minute for each client, and 30 requests a minute refused for want of a valid token, counted across all callers (a cap on refusals, not on attempts; see [MCP server](mcp.md#limits)) |
