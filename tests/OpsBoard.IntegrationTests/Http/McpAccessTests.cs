@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using OpsBoard.Infrastructure.Persistence.Seed;
 using OpsBoard.IntegrationTests.Fixtures;
@@ -165,6 +166,49 @@ public sealed class McpAccessTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Requests_without_a_valid_token_share_one_allowance_that_a_client_never_spends()
+    {
+        var token = NewToken();
+        var unknown = NewToken();
+        var clock = new ManualClock();
+        var logs = new CapturingLoggerProvider();
+        var settings = Settings(("reader", token, SeedIds.DemoUser));
+        settings["Mcp:RefusalsPerMinute"] = "2";
+        await using var factory = new OpsBoardWebApplicationFactory(
+            fixture.ConnectionString,
+            configureServices: services =>
+            {
+                services.AddSingleton<ILoggerProvider>(logs);
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(clock);
+            },
+            settings: settings);
+        var web = factory.CreateClient();
+
+        var first = await web.SendAsync(Post($"Bearer {unknown}"));
+        var second = await web.SendAsync(Post(authorization: null));
+        var third = await web.SendAsync(Post($"Bearer {unknown}"));
+        var fourth = await web.SendAsync(Post(authorization: null));
+        var client = await web.SendAsync(Post($"Bearer {token}"));
+        clock.Advance(TimeSpan.FromSeconds(61));
+        var afterTheMinute = await web.SendAsync(Post($"Bearer {unknown}"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, second.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, third.StatusCode);
+        Assert.True(third.Headers.RetryAfter?.Delta > TimeSpan.Zero, "A refused caller is told when the minute ends.");
+        // An unknown token and no token are answered alike, so neither answer says which tokens exist.
+        Assert.Equal(HttpStatusCode.TooManyRequests, fourth.StatusCode);
+        Assert.Equal(third.Headers.RetryAfter?.Delta, fourth.Headers.RetryAfter?.Delta);
+        // A real client is let in while the refusals are used up, and they come back with the next minute.
+        Assert.Equal(HttpStatusCode.OK, client.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, afterTheMinute.StatusCode);
+        // Said once for the minute, not once per request, and never with a token.
+        Assert.Single(logs.AtLeast(LogLevel.Warning), entry => entry.Message.Contains("without a valid MCP token"));
+        Assert.DoesNotContain(logs.Entries, entry => entry.Message.Contains(unknown) || entry.Message.Contains(token));
+    }
+
+    [Fact]
     public async Task A_request_larger_than_any_tool_call_is_refused_unread()
     {
         var token = NewToken();
@@ -233,6 +277,18 @@ public sealed class McpAccessTests(PostgresFixture fixture)
         }
 
         return request;
+    }
+
+    /// Elapsed time that moves only when told to; the time of day is left alone.
+    private sealed class ManualClock : TimeProvider
+    {
+        private long _ticks;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => Interlocked.Read(ref _ticks);
+
+        public void Advance(TimeSpan by) => Interlocked.Add(ref _ticks, by.Ticks);
     }
 
     private static async Task<string> FirstIdAsync(HttpClient web, string path)

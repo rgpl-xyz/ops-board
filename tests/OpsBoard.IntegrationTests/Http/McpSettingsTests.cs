@@ -37,6 +37,7 @@ public sealed class McpSettingsTests
         Assert.Equal(Convert.FromHexString(Hash), client.TokenHash);
         Assert.Equal(TimeSpan.FromSeconds(10), settings.ToolTimeout);
         Assert.Equal(60, settings.RequestsPerMinute);
+        Assert.Equal(30, settings.RefusalsPerMinute);
     }
 
     public static TheoryData<string, string?, string> Mistakes => new()
@@ -53,6 +54,7 @@ public sealed class McpSettingsTests
         { "Mcp:ToolTimeoutSeconds", "0", "Mcp:ToolTimeoutSeconds" },
         { "Mcp:ToolTimeoutSeconds", "600", "Mcp:ToolTimeoutSeconds" },
         { "Mcp:RequestsPerMinute", "many", "Mcp:RequestsPerMinute" },
+        { "Mcp:RefusalsPerMinute", "0", "Mcp:RefusalsPerMinute" },
     };
 
     [Theory]

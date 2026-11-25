@@ -14,11 +14,12 @@ public sealed partial record McpSettings(
     bool Enabled,
     IReadOnlyList<McpClientSettings> Clients,
     TimeSpan ToolTimeout,
-    int RequestsPerMinute)
+    int RequestsPerMinute,
+    int RefusalsPerMinute)
 {
     private const string Section = "Mcp";
 
-    public static McpSettings Off { get; } = new(false, [], TimeSpan.FromSeconds(10), 60);
+    public static McpSettings Off { get; } = new(false, [], TimeSpan.FromSeconds(10), 60, 30);
 
     public static McpSettings From(IConfiguration configuration)
     {
@@ -41,6 +42,7 @@ public sealed partial record McpSettings(
 
         var timeout = Number(section, "ToolTimeoutSeconds", fallback: 10, min: 1, max: 60);
         var perMinute = Number(section, "RequestsPerMinute", fallback: 60, min: 1, max: 600);
+        var refusals = Number(section, "RefusalsPerMinute", fallback: 30, min: 1, max: 600);
         var clients = new List<McpClientSettings>();
         foreach (var child in section.GetSection("Clients").GetChildren())
         {
@@ -52,7 +54,7 @@ public sealed partial record McpSettings(
             throw Mistake("Mcp:Clients", "needs at least one client when Mcp:Enabled is true");
         }
 
-        return new McpSettings(true, clients, TimeSpan.FromSeconds(timeout), perMinute);
+        return new McpSettings(true, clients, TimeSpan.FromSeconds(timeout), perMinute, refusals);
     }
 
     private static McpClientSettings Client(IConfigurationSection child, List<McpClientSettings> earlier)

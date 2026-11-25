@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -23,7 +24,8 @@ public sealed class McpTokenHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
-    McpSettings settings)
+    McpSettings settings,
+    McpRefusalBudget refusals)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     private const string Prefix = "Bearer ";
@@ -31,9 +33,10 @@ public sealed class McpTokenHandler(
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        // Keep this. A lone authentication scheme becomes the default for every
-        // request, so without it a client's token would also sign it in to the web
-        // API, writes included. A token is for the MCP endpoint and nothing else.
+        // Keep this. A token is for the MCP endpoint and nothing else: read on any
+        // other path it would sign its client in to the web API, writes included.
+        // NoDefaultScheme already keeps this handler away from other requests; this
+        // holds if that is ever undone, or if a policy elsewhere names this scheme.
         if (!Request.Path.StartsWithSegments(McpAccess.Path))
         {
             return Task.FromResult(AuthenticateResult.NoResult());
@@ -67,10 +70,29 @@ public sealed class McpTokenHandler(
             new AuthenticationTicket(new ClaimsPrincipal(identity), McpAccess.Scheme)));
     }
 
+    /// The answer to a request that brought no valid token. It is the same for a
+    /// missing, a malformed and an unknown token, so it says nothing about which
+    /// tokens exist; past the minute's allowance it turns into a wait.
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)
     {
-        Response.StatusCode = StatusCodes.Status401Unauthorized;
-        Response.Headers.WWWAuthenticate = "Bearer";
+        var refusal = refusals.Spend();
+        if (refusal.Allowed)
+        {
+            Response.StatusCode = StatusCodes.Status401Unauthorized;
+            Response.Headers.WWWAuthenticate = "Bearer";
+            return Task.CompletedTask;
+        }
+
+        if (refusal.FirstOver)
+        {
+            Logger.LogWarning(
+                "More than {Limit} requests without a valid MCP token within a minute; the rest are answered 429 until it ends",
+                settings.RefusalsPerMinute);
+        }
+
+        Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        Response.Headers.RetryAfter =
+            ((long)Math.Ceiling(Math.Max(1, refusal.Wait.TotalSeconds))).ToString(CultureInfo.InvariantCulture);
         return Task.CompletedTask;
     }
 

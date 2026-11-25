@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ModelContextProtocol.Protocol;
@@ -37,13 +38,17 @@ public static class McpRegistration
         // The core services only: the full AddAuthentication also brings a key ring
         // for cookies, which a bearer token never uses.
         services.AddAuthenticationCore(options => options.AddScheme<McpTokenHandler>(McpAccess.Scheme, displayName: null));
+        services.Replace(ServiceDescriptor.Singleton<IAuthenticationSchemeProvider, NoDefaultScheme>());
         services.AddWebEncoders();
         services.AddTransient<McpTokenHandler>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<McpRefusalBudget>();
         services.AddAuthorizationBuilder().AddPolicy(
             McpAccess.Scheme,
             policy => policy.AddAuthenticationSchemes(McpAccess.Scheme).RequireAuthenticatedUser());
 
-        // Counted per client after sign-in, so one busy client cannot use up another's allowance.
+        // Counted per client after sign-in, so one busy client cannot use up another's
+        // allowance. Requests that never sign in are counted by McpRefusalBudget.
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
