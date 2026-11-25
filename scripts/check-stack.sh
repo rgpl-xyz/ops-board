@@ -57,4 +57,20 @@ code=$(status_of "$response")
 [ "$code" = 404 ] || fail "GET /no-such-file.txt returned $code, expected 404 rather than the app"
 echo "check-stack: ok: a missing file is a 404"
 
+# The realtime hub through the proxy: the handshake, then the WebSocket upgrade
+# that the proxy has to pass on.
+response=$(curl -s --max-time 10 -X POST -w '\n%{http_code}' "$base/hubs/incidents/negotiate?negotiateVersion=1")
+code=$(status_of "$response")
+[ "$code" = 200 ] || fail "POST /hubs/incidents/negotiate returned $code, expected 200"
+connection=$(body_of "$response" | sed -n 's/.*"connectionToken":"\([^"]*\)".*/\1/p')
+[ -n "$connection" ] || fail "the hub handshake gave no connection token"
+# The handshake wants sixteen random bytes from the client; they are made here.
+nonce=$(head -c 16 /dev/urandom | base64)
+# An upgraded connection stays open, so the request is ended once its status is in.
+code=$(curl -s -o /dev/null --max-time 3 -w '%{http_code}' \
+  -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' \
+  -H "Sec-WebSocket-Key: $nonce" "$base/hubs/incidents?id=$connection")
+[ "$code" = 101 ] || fail "the WebSocket upgrade on /hubs/incidents returned $code, expected 101"
+echo "check-stack: ok: the realtime hub upgrades to a WebSocket through the proxy"
+
 echo "check-stack: passed against $base"

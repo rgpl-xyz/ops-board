@@ -82,6 +82,9 @@ jobs:
       - name: Build container images
         run: docker compose build
 
+      - name: Proxy path check
+        run: WEB_IMAGE=opsboard-web ./scripts/check-proxy.sh
+
       - name: Start container stack on an empty database
         run: |
           docker compose down -v
