@@ -87,7 +87,8 @@ internal static class McpTestClient
     public static async Task<ForeignOrganization> ArrangeForeignOrganizationAsync(
         OpsBoardWebApplicationFactory factory,
         Guid userId,
-        string incidentDescription = "Belongs to another organization.")
+        string incidentDescription = "Belongs to another organization.",
+        string incidentTitle = "Globex billing outage")
     {
         var organizationId = Guid.NewGuid();
         var teamId = Guid.NewGuid();
@@ -107,7 +108,7 @@ internal static class McpTestClient
                 organizationId,
                 serviceId,
                 userId,
-                "Globex billing outage",
+                incidentTitle,
                 incidentDescription,
                 IncidentSeverity.High,
                 now));

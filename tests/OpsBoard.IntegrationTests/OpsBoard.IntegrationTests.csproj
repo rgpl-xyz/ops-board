@@ -24,6 +24,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="AgentEval/agent-tasks.v1.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\OpsBoard.Api\OpsBoard.Api.csproj" />
     <ProjectReference Include="..\..\src\OpsBoard.Infrastructure\OpsBoard.Infrastructure.csproj" />
   </ItemGroup>
