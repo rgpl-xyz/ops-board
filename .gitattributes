@@ -4,3 +4,6 @@ apps/web/public/icons/** -text
 apps/web/public/favicon.svg -text
 apps/web/public/favicon.ico -text
 apps/web/public/*.png -text
+
+# A run records this file's SHA-256, so its bytes must be the same on every checkout.
+tests/OpsBoard.IntegrationTests/AgentEval/agent-tasks.v1.json text eol=lf
