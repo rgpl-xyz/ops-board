@@ -157,6 +157,8 @@ What a misled agent can do therefore depends on what else it has been given. Wit
 
 Clients should hold the same line: show tool results to a model as data, and never give a tool result the standing of a system or user instruction.
 
+How a model actually behaves when a record tells it what to do is a thing to measure and not to assume. [Agent evaluation](agent-evaluation.md) plants such records and scores what comes back; no measured result is recorded yet.
+
 ## Logging
 
 Each tool call writes one line in the `OpsBoard.Mcp` category: the tool, the client's name, how the call ended (`ok`, an error code, `cancelled` or `protocol_error`), how long it took, and the request's trace id. An unexpected failure adds an error line with the exception. OpsBoard's lines never hold arguments, results or tokens. The SDK's own logging and the sign-in handler's are set to warnings and above in `appsettings.json`, because at lower levels they would write a line for every refused request and could write whole messages.

@@ -74,6 +74,7 @@ OpsBoard/
 - [Deployment](docs/deployment.md): what changes outside the demonstration stack
 - [AI assistance](docs/ai-assistance.md): the incident brief and typed questions, what keeps them grounded and safe, and their limits
 - [MCP server](docs/mcp.md): the read-only tools for AI agents, who a client is, the limits, and what is not built
+- [Agent evaluation](docs/agent-evaluation.md): the tasks an agent is measured on through those tools, how answers are scored, and what code guarantees whatever a model does
 - Decision records: [server state](docs/adr/0001-server-state-ownership.md), [client state](docs/adr/0002-client-state-ownership.md), [realtime orchestration](docs/adr/0003-realtime-orchestration.md)
 
 ## What works today
@@ -87,6 +88,7 @@ OpsBoard/
 - **Shared UI**: severity/status/health badges, pagination, callouts, confirm dialog
 - **Shell**: demo environment banner, Incidents/Services navigation, identity chrome
 - **MCP server**: six read-only tools that give AI agents incidents and services over the Model Context Protocol, one token per client, each served as one user's organization and role; off by default ([MCP server](docs/mcp.md))
+- **Agent evaluation**: twelve tasks over the demo data, scored field by field, with bounded runs, scripted misbehaviour in the test suite, and a real-model measurement that runs only when asked for ([Agent evaluation](docs/agent-evaluation.md))
 - **Delivery**: container images, a one-command demonstration stack, and an automated build-and-test run on every push and pull request
 
 Not yet: dashboard summary UI, teams/users/postmortems screens, a service-create screen, realtime updates for services, and sign-in with a real identity provider.
@@ -166,6 +168,9 @@ cd apps/web && npm run brand:verify
 
 # Live evaluation of AI assistance against a real model (provider settings in docs/ai-assistance.md)
 OpsBoardTests__LiveEval=true dotnet test tests/OpsBoard.IntegrationTests --filter Category=LiveEval
+
+# Agent evaluation against a real model (not part of the automated run; see docs/agent-evaluation.md)
+OpsBoardTests__AgentEval=true dotnet test tests/OpsBoard.IntegrationTests --filter "FullyQualifiedName~A_real_model_is_measured"
 ```
 
 **Backend.** The integration tests create a uniquely named database per run, apply migrations, and drop it afterwards. They use `OpsBoardTests__AdminConnection` or `ConnectionStrings__OpsBoard` when either is set, and otherwise start `postgres:17-alpine` themselves for the run, so a clean checkout needs no manual step. With neither a connection nor a container runtime available they fail immediately and name both remedies.
@@ -235,6 +240,7 @@ The stack and the local development setup share the same PostgreSQL container an
 | 9 | AI incident brief: cited sources checked by the server, per-visitor and daily limits, off by default | Done |
 | 10 | Related incidents by fixed rules; typed questions with read-only lookups and answers held to their sources, off by default | Done |
 | 11 | Read-only MCP server: incident and service tools for AI agents, a token per client, bounded results, off by default | Done |
+| 12 | Agent evaluation through the MCP tools: a versioned task set, field-by-field scoring, bounded runs, a kept result format | Built; no real-model run recorded yet |
 
 ## License
 
