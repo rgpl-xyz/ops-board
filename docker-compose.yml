@@ -18,7 +18,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-opsboard}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-opsboard}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Loopback only. Local development and the tests reach the database from
+      # this machine; the other containers reach it by name and need no port.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - opsboard_pgdata:/var/lib/postgresql/data
     healthcheck:
