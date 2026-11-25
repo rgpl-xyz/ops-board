@@ -7,6 +7,7 @@ using OpsBoard.Api.Endpoints;
 using OpsBoard.Api.Errors;
 using OpsBoard.Api.Mcp;
 using OpsBoard.Api.Realtime;
+using OpsBoard.Api.Telemetry;
 using OpsBoard.Application;
 using OpsBoard.Application.Errors;
 using OpsBoard.Application.Realtime;
@@ -52,6 +53,9 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IIncidentRealtimePublisher, SignalRIncidentRealtimePublisher>();
 builder.Services.AddOpsBoardMcp(McpSettings.From(builder.Configuration));
+builder.Services.AddOpsBoardTelemetry(
+    TelemetrySettings.From(builder.Configuration),
+    builder.Configuration["Build:Commit"] ?? "dev");
 
 var app = builder.Build();
 

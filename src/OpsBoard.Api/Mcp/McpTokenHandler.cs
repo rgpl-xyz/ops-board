@@ -25,7 +25,8 @@ public sealed class McpTokenHandler(
     ILoggerFactory logger,
     UrlEncoder encoder,
     McpSettings settings,
-    McpRefusalBudget refusals)
+    McpRefusalBudget refusals,
+    McpTelemetry telemetry)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     private const string Prefix = "Bearer ";
@@ -76,6 +77,7 @@ public sealed class McpTokenHandler(
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)
     {
         var refusal = refusals.Spend();
+        telemetry.RecordRefusal(refusal.Allowed);
         if (refusal.Allowed)
         {
             Response.StatusCode = StatusCodes.Status401Unauthorized;

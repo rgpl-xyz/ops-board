@@ -55,6 +55,7 @@ public static class McpRegistration
         services.AddTransient<McpTokenHandler>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<McpRefusalBudget>();
+        services.AddSingleton<McpTelemetry>();
         services.AddAuthorizationBuilder().AddPolicy(
             McpAccess.Scheme,
             policy => policy.AddAuthenticationSchemes(McpAccess.Scheme).RequireAuthenticatedUser());

@@ -96,7 +96,7 @@ public sealed class IncidentBriefService(
         var result = await CallProviderAsync(incident.Id, request, cancellationToken);
         var cost = (result.InputTokens * settings.InputUsdPerMillionTokens
             + result.OutputTokens * settings.OutputUsdPerMillionTokens) / 1_000_000m;
-        metrics.RecordUsage(inference.ProviderName, result.Model, result.InputTokens, result.OutputTokens, cost);
+        metrics.RecordUsage(inference.ProviderName, inference.Model, result.InputTokens, result.OutputTokens, cost);
         logger.LogInformation(
             "Assistant brief for incident {IncidentId} from {Provider} {Model}: {InputTokens} input and {OutputTokens} output tokens, estimated {CostUsd} USD",
             incident.Id,

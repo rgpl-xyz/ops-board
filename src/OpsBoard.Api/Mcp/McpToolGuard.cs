@@ -35,6 +35,9 @@ internal static class McpToolGuard
             var started = Stopwatch.GetTimestamp();
             // Only a call that returns a result is `ok`; every other way out names itself.
             var outcome = "failed";
+            var telemetry = services.GetRequiredService<McpTelemetry>();
+            // Started after the trace id above is read, so that id stays the request's own.
+            using var span = telemetry.StartTool(tool, client);
 
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             limit.CancelAfter(settings.ToolTimeout);
@@ -93,6 +96,7 @@ internal static class McpToolGuard
                     outcome,
                     (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds,
                     traceId);
+                telemetry.RecordTool(span, tool, client, outcome, Stopwatch.GetElapsedTime(started));
             }
         };
 

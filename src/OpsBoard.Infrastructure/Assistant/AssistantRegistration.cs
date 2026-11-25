@@ -36,6 +36,7 @@ public static class AssistantRegistration
         services.AddSingleton<IncidentBriefCache>();
         services.AddSingleton<AssistantUsageGate>();
         services.AddSingleton<AssistantMetrics>();
+        services.AddSingleton<InferenceTelemetry>();
         services.AddScoped<IncidentBriefService>();
         services.AddScoped<IncidentQuestionService>();
 
@@ -44,15 +45,21 @@ public static class AssistantRegistration
         if (string.Equals(kind, OpenAiCompatibleKind, StringComparison.Ordinal))
         {
             var options = ReadProvider(provider);
-            services.AddSingleton<IInferenceClient>(sp => new OpenAiCompatibleInferenceClient(
-                CreateHttpClient(),
-                options,
-                sp.GetRequiredService<ILogger<OpenAiCompatibleInferenceClient>>()));
+            // Every provider client is wrapped the same way, so each call is recorded
+            // whichever provider answers and whoever makes it.
+            services.AddSingleton<IInferenceClient>(sp => new InstrumentedInferenceClient(
+                new OpenAiCompatibleInferenceClient(
+                    CreateHttpClient(),
+                    options,
+                    sp.GetRequiredService<ILogger<OpenAiCompatibleInferenceClient>>()),
+                sp.GetRequiredService<InferenceTelemetry>()));
         }
         else if (string.Equals(kind, FakeKind, StringComparison.Ordinal) || (string.IsNullOrEmpty(kind) && !settings.Enabled))
         {
             // With the feature off nothing calls it; it only completes the service graph.
-            services.AddSingleton<IInferenceClient, FakeInferenceClient>();
+            services.AddSingleton<IInferenceClient>(sp => new InstrumentedInferenceClient(
+                new FakeInferenceClient(),
+                sp.GetRequiredService<InferenceTelemetry>()));
         }
         else
         {

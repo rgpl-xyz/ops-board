@@ -46,7 +46,8 @@ public sealed class AssistantRegistrationTests
         var client = Build(Hosted("https://api.groq.com/openai/v1", "key-value"))
             .GetRequiredService<IInferenceClient>();
 
-        Assert.IsType<OpenAiCompatibleInferenceClient>(client);
+        // The provider's client, wrapped so that its calls are recorded.
+        Assert.IsType<InstrumentedInferenceClient>(client);
         Assert.Equal("Groq", client.ProviderName);
         Assert.Equal("openai/gpt-oss-120b", client.Model);
         Assert.False(client.IsSimulated);
