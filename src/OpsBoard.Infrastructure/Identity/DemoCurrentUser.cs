@@ -1,14 +1,11 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using OpsBoard.Application.Errors;
 using OpsBoard.Application.Identity;
-using OpsBoard.Infrastructure.Persistence;
-using OpsBoard.Infrastructure.Persistence.Seed;
 
 namespace OpsBoard.Infrastructure.Identity;
 
 public sealed class DemoCurrentUser(
-    OpsBoardDbContext db,
+    StoredUsers users,
     IConfiguration configuration) : ICurrentUser
 {
     private CurrentUser? _cached;
@@ -33,21 +30,7 @@ public sealed class DemoCurrentUser(
             throw new IdentityUnavailableException();
         }
 
-        var user = await db.Users.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == userId, cancellationToken);
-        if (user is null)
-        {
-            throw new IdentityUnavailableException();
-        }
-
-        var teamOk = await db.Teams.AsNoTracking()
-            .AnyAsync(x => x.Id == user.TeamId && x.OrganizationId == user.OrganizationId, cancellationToken);
-        if (!teamOk)
-        {
-            throw new IdentityUnavailableException();
-        }
-
-        _cached = new CurrentUser(user.Id, user.OrganizationId, user.Role);
+        _cached = await users.FindAsync(userId, cancellationToken) ?? throw new IdentityUnavailableException();
         return _cached;
     }
 }

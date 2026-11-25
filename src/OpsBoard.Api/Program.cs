@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using OpsBoard.Api;
 using OpsBoard.Api.Endpoints;
 using OpsBoard.Api.Errors;
+using OpsBoard.Api.Mcp;
 using OpsBoard.Api.Realtime;
 using OpsBoard.Application;
 using OpsBoard.Application.Errors;
@@ -50,6 +51,7 @@ builder.Services.AddClientAddress(builder.Configuration);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IIncidentRealtimePublisher, SignalRIncidentRealtimePublisher>();
+builder.Services.AddOpsBoardMcp(McpSettings.From(builder.Configuration));
 
 var app = builder.Build();
 
@@ -100,6 +102,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 app.UseStatusCodePages();
 app.UseCors("Frontend");
 app.UseHttpsRedirection();
+app.UseOpsBoardMcp();
 
 app.MapGet("/api/health", () => Results.Ok(new
 {
@@ -115,6 +118,7 @@ app.MapGet("/api/health", () => Results.Ok(new
 app.MapDomainEndpoints();
 app.MapAssistantEndpoints();
 app.MapHub<IncidentsHub>("/hubs/incidents");
+app.MapOpsBoardMcp();
 
 app.Run();
 

@@ -30,6 +30,7 @@ public static class DependencyInjection
 
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IIncidentRealtimePublisher, NullIncidentRealtimePublisher>();
+        services.AddScoped<StoredUsers>();
         services.AddScoped<ICurrentUser, DemoCurrentUser>();
         services.AddScoped<ILookupData, LookupData>();
         services.AddScoped<IServiceData, ServiceData>();
