@@ -72,6 +72,7 @@ OpsBoard/
 - [Brand integration](docs/brand.md): approved RGPL assets, product naming and favicon/PWA packaging
 - [Deployment](docs/deployment.md): what changes outside the demonstration stack
 - [AI assistance](docs/ai-assistance.md): the incident brief and typed questions, what keeps them grounded and safe, and their limits
+- [MCP server](docs/mcp.md): the read-only tools for AI agents, who a client is, the limits, and what is not built
 - Decision records: [server state](docs/adr/0001-server-state-ownership.md), [client state](docs/adr/0002-client-state-ownership.md), [realtime orchestration](docs/adr/0003-realtime-orchestration.md)
 
 ## What works today
@@ -84,6 +85,7 @@ OpsBoard/
 - **Accessibility**: route focus, dialog focus handling, visible focus, polite status announcements, text cues for severity/status/health
 - **Shared UI**: severity/status/health badges, pagination, callouts, confirm dialog
 - **Shell**: demo environment banner, Incidents/Services navigation, identity chrome
+- **MCP server**: six read-only tools that give AI agents incidents and services over the Model Context Protocol, one token per client, each served as one user's organization and role; off by default ([MCP server](docs/mcp.md))
 - **Delivery**: container images, a one-command demonstration stack, and an automated build-and-test run on every push and pull request
 
 Not yet: dashboard summary UI, teams/users/postmortems screens, a service-create screen, realtime updates for services, and sign-in with a real identity provider.
@@ -211,6 +213,7 @@ The stack and the local development setup share the same PostgreSQL container an
 9. **Schema changes as a separate step**: the API never migrates itself; a migration bundle ships in the API image.
 10. **Tool versions pinned in `mise.toml`** so every clone uses the same Node/.NET pair.
 11. **AI assistance that does not rely on the model behaving**: the server sends one incident the caller can already read, checks every citation against what it sent, and shows the reply as text. For a typed question the model's only lookup is reading a related incident by a label the server issued, which the server reads for the caller; anything else refuses the question. It is off unless configured ([AI assistance](docs/ai-assistance.md)).
+12. **Agents get the boundary people get**: the MCP server runs inside the API and calls the application services, so a client's token is one user's organization and role, checked where every other request is checked. A token works on that endpoint only, the tools are read-only, and it is off unless configured ([MCP server](docs/mcp.md)).
 
 ## Roadmap
 
@@ -226,6 +229,7 @@ The stack and the local development setup share the same PostgreSQL container an
 | 8 | GitHub Actions, container images and stack, architecture docs / ADRs, deployment guidance | Done |
 | 9 | AI incident brief: cited sources checked by the server, per-visitor and daily limits, off by default | Done |
 | 10 | Related incidents by fixed rules; typed questions with read-only lookups and answers held to their sources, off by default | Done |
+| 11 | Read-only MCP server: incident and service tools for AI agents, a token per client, bounded results, off by default | Done |
 
 ## License
 

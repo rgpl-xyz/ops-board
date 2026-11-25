@@ -42,7 +42,7 @@ Permissions are checked on the server for each operation, from the caller's role
 | Responder | also join and leave incidents and post written updates |
 | IncidentManager, Administrator | also create and edit incidents and services, and change severity, status, resolution |
 
-Today the identity is a seeded demonstration user named by configuration. There is no sign-in and no token. If that user cannot be resolved, requests answer `401 identity_unavailable` instead of being served. The identity is resolved behind a single interface, so a real identity provider can replace it without changing any endpoint or permission rule.
+Today the identity is a seeded demonstration user named by configuration. The web API has no sign-in and takes no token. If that user cannot be resolved, requests answer `401 identity_unavailable` instead of being served. The identity is resolved behind a single interface, so a real identity provider can replace it without changing any endpoint or permission rule. The [MCP server](mcp.md) already relies on that: a client there presents a token that stands for one stored user, and that user's organization and role apply to its calls. The token is accepted on the MCP endpoint only.
 
 ## Paging
 

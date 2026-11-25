@@ -43,6 +43,9 @@ Every setting the API needs can be supplied as an environment variable, so value
 | `Assistant__Questions__Enabled` | `true` also lets people type questions about an incident; off when unset |
 | `Assistant__Questions__DailyLimit`, `__VisitorLimit` | questions a day, and per visitor in the same window; defaults 50 and 5 |
 | `Assistant__Provider__InputUsdPerMillionTokens`, `__OutputUsdPerMillionTokens` | prices for the estimated-cost metric; default 0 |
+| `Mcp__Enabled` | `true` serves the read-only [MCP server](mcp.md) at `/mcp`; off when unset |
+| `Mcp__Clients__0__Name`, `__TokenSha256`, `__UserId` (and further indexes) | each client: its name in the logs, the SHA-256 of its token, and the user it reads as. The token itself is a secret the client keeps; it is never configured here |
+| `Mcp__ToolTimeoutSeconds`, `Mcp__RequestsPerMinute` | limits; defaults 10 s for one tool call and 60 requests a minute for each client |
 | `ForwardedHeaders__KnownNetworks` | comma-separated networks of the proxies in front of the API, such as `172.16.0.0/12`; see [client addresses](#client-addresses) |
 | `ForwardedHeaders__ForwardLimit` | how many proxies stand in front of the API; default 1 |
 
