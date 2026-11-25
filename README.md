@@ -48,6 +48,7 @@ OpsBoard/
 │   └── OpsBoard.IntegrationTests/
 ├── docs/                     # architecture, API, testing, accessibility, deployment, ADRs
 ├── scripts/check-stack.sh    # proves a running container stack answers
+├── scripts/check-proxy.sh    # proves the web image forwards only /api/ and /hubs/
 ├── .github/workflows/ci.yml  # automated build and test run
 ├── docker-compose.yml        # PostgreSQL, or the full demonstration stack
 ├── mise.toml                 # Node 24.21 + .NET 10.0.401
@@ -173,7 +174,7 @@ OpsBoardTests__LiveEval=true dotnet test tests/OpsBoard.IntegrationTests --filte
 
 **Browser.** The tier lives in `apps/web/e2e` and needs a one-off `npx playwright install chromium`. Its setup brings up the database container, applies migrations and runs the demo seed, then starts the API and the dev server, reusing either if it is already running. The journeys create the records they change, so they can be run repeatedly. Any accepted accessibility violation is listed with its reason in `apps/web/e2e/a11y-accepted.json`, which is currently empty.
 
-**Automated run.** `.github/workflows/ci.yml` runs every tier above on each push and pull request, then builds the images, starts the container stack on an empty database and runs the stack check against it. It skips the live evaluation of AI assistance, which calls a real model.
+**Automated run.** `.github/workflows/ci.yml` runs every tier above on each push and pull request, then builds the images, checks what the web image's proxy forwards, starts the container stack on an empty database and runs the stack check against it. It skips the live evaluation of AI assistance, which calls a real model.
 
 ## Docker commands
 
@@ -197,6 +198,10 @@ docker compose down
 To have the application name the commit it was built from, pass the full commit: `GIT_SHA=$(git rev-parse HEAD) docker compose up -d --wait`. Without it the build reads `dev`.
 
 `--wait` returns once the application answers. The stack runs a one-shot step that applies the schema and then the demo seed, which only runs in the `Development` environment, so that step, and only that step, runs as Development. The API only starts once that step has succeeded. It is a demonstration, not a production configuration. [Deployment](docs/deployment.md) describes what changes in a real deployment.
+
+The database is published on this machine's loopback address only (`127.0.0.1`, port `POSTGRES_PORT`, default 5432); the API reaches it over the container network.
+
+`./scripts/check-proxy.sh` needs no running stack. It puts the web image's proxy configuration in front of a stand-in for the API and sends it paths written to mislead, such as `/mcp/..%2Fapi%2Fx/../`, to prove that only `/api/` and `/hubs/` are ever forwarded. Set `CONTAINER_CLI=podman` to run it with Podman.
 
 The stack and the local development setup share the same PostgreSQL container and volume. `docker compose down -v` also deletes that volume, and with it the local development database.
 

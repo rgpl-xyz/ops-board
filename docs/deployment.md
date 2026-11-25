@@ -45,7 +45,7 @@ Every setting the API needs can be supplied as an environment variable, so value
 | `Assistant__Provider__InputUsdPerMillionTokens`, `__OutputUsdPerMillionTokens` | prices for the estimated-cost metric; default 0 |
 | `Mcp__Enabled` | `true` serves the read-only [MCP server](mcp.md) at `/mcp`; off when unset |
 | `Mcp__Clients__0__Name`, `__TokenSha256`, `__UserId` (and further indexes) | each client: its name in the logs, the SHA-256 of its token, and the user it reads as. The token itself is a secret the client keeps; it is never configured here |
-| `Mcp__ToolTimeoutSeconds`, `Mcp__RequestsPerMinute` | limits; defaults 10 s for one tool call and 60 requests a minute for each client |
+| `Mcp__ToolTimeoutSeconds`, `Mcp__RequestsPerMinute`, `Mcp__RefusalsPerMinute` | limits; defaults 10 s for one tool call, 60 requests a minute for each client, and 30 requests a minute refused for want of a valid token, counted across all callers (a cap on refusals, not on attempts; see [MCP server](mcp.md#limits)) |
 | `ForwardedHeaders__KnownNetworks` | comma-separated networks of the proxies in front of the API, such as `172.16.0.0/12`; see [client addresses](#client-addresses) |
 | `ForwardedHeaders__ForwardLimit` | how many proxies stand in front of the API; default 1 |
 
@@ -90,6 +90,12 @@ Whatever sits in front of the API has to carry the realtime connection as well a
 - allow connections to stay open well beyond the hub's 15-second keep-alive interval.
 
 The web image already does all of this. It proxies to a host named `api` on port 8080, resolved on each request, so the platform must provide that name, or the configuration in the web image must change to match.
+
+The web image forwards `/api/` and `/hubs/` and nothing else. The API has routes that are not for the public, the [MCP server](mcp.md) among them, so the proxy forwards a path in the form it chose the location from, with encoded slashes decoded and dot segments resolved, and answers `/mcp` with 404 itself. One thing changes for an ordinary request: an encoded slash inside a path segment arrives as a slash, which OpsBoard's routes never rely on, since they take ids. A proxy that forwards the path as the client wrote it can be walked from `/api/` to any other route of the API: keep the `rewrite` lines when changing that configuration, and run `scripts/check-proxy.sh` afterwards.
+
+## The database
+
+Only the API and the migration step use PostgreSQL, so in a deployment it needs no port published outside the container network. The repository's Compose file publishes it on the loopback address for local development. A port published on every interface can be reachable from outside the host even behind a host firewall: Docker's own forwarding rules are consulted before the firewall's. The same holds for the web container's port, which the Compose file publishes on every interface so that the demonstration stack can be opened from another machine. A host that puts its own TLS proxy in front of the web container should publish that port on the loopback address too, or the application is also reachable around the proxy, in plain HTTP.
 
 ## Health and readiness
 
