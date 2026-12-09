@@ -42,6 +42,22 @@ Seventeen further packages carry advisories, most of them more than one. The too
 - **GitHub Actions.** The secret-scan workflow pins its action by commit. The main workflow names `actions/checkout`, `setup-dotnet`, `setup-node` and `cache` by major-version tag (`v4`), which the publisher can move. Pinning them by commit, as the other workflow does, is the remedy; it was not done here.
 - **Licences** beyond the packages added by this work.
 
+## Audit of 2026-12-09
+
+| | |
+| --- | --- |
+| Tools | npm 11.19.1 on Node 24.22.1 |
+| Sources | npm's advisory data as served to that tool on the day |
+| Scope | what ships to the browser in `apps/web/package-lock.json` (`--omit=dev`). NuGet and the build tooling were not audited again |
+
+The automated run stopped on the first push of this branch: a third package in what ships had an advisory of high severity.
+
+| Package | Installed | Advisories | Reached in OpsBoard | Remedy |
+| --- | --- | --- | --- | --- |
+| `ws` (transitive, through `@microsoft/signalr`, which asks for `^7.5.10`) | 7.5.13 | GHSA-37g9-w4hg-h9qr: memory exhaustion from unbounded automatic pong replies, high | No. SignalR's client loads `ws` only when it runs under Node, through a `require` the bundler does not follow; in the browser it uses the browser's own WebSocket. The built application was the same byte for byte with 7.5.13 and with 7.5.14 | 7.5.14, inside SignalR's range. Done: it is the lock file's only change |
+
+With that change the automated run's npm step reports only the two packages recorded on 2026-11-25, and nothing else of high or critical severity in what ships.
+
 ## What the automated run now does
 
 - Stops on a NuGet advisory of high or critical severity, direct or transitive, and stops if the audit did not read every project, so a feed that cannot be reached does not pass as a clean result.
